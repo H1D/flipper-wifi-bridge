@@ -55,6 +55,7 @@ enum {
     UART_CLK_SRC_XTAL,
     UART_NUM_0,
     UART_WK_MODE_ACTIVE_THRESH,
+    ESP_SLEEP_WAKEUP_TIMER,
     ESP_SLEEP_WAKEUP_UART,
     ARDUINO_EVENT_WIFI_STA_DISCONNECTED,
     WIFI_OFF,
@@ -83,21 +84,28 @@ struct uart_wakeup_cfg_t {
 int uart_wakeup_setup(int, uart_wakeup_cfg_t *) { return 0; }
 int esp_sleep_enable_uart_wakeup(int) { return 0; }
 int esp_sleep_enable_timer_wakeup(uint64_t) { return 0; }
-int wakeCause = 0, naps = 0;
+uint32_t wakeCauses = 1U << ESP_SLEEP_WAKEUP_TIMER;
+uint32_t wokeAt;
+int naps = 0;
 int esp_light_sleep_start() {
     ++naps;
     delay(5000);
+    wokeAt = millis();
     return 0;
 }
-int esp_sleep_get_wakeup_cause() { return wakeCause; }
+uint32_t esp_sleep_get_wakeup_causes() { return wakeCauses; }
 struct HardwareSerial {
     HardwareSerial(int = 0) {}
     String in, out;
     bool usb = false;
+    bool attaching = false;
     void begin(int, int = 0, int = 0, int = 0) {}
     void setClockSource(int) {}
     void setRxBufferSize(int) {}
-    bool isPlugged() { return usb; }
+    bool isPlugged() {
+        if (attaching && millis() - wokeAt >= 180) usb = true;
+        return usb;
+    }
     void flush() {}
     int available() { return in.size(); }
     char read() {

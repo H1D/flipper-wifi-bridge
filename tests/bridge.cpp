@@ -59,6 +59,9 @@ int main() {
     loop();
     assert(g_ssid == "A");
     send(R"({"cmd":"wifi_disconnect"})");
+    auto attempts = WiFi.attempts.size();
+    send(R"({"cmd":"wifi_add","ssid":"D"})");
+    assert(g_profiles.find("D") >= 0 && WiFi.attempts.size() == attempts);
     delay(60000);
     loop();
     assert(g_paused && WiFi.getMode() == WIFI_OFF);
@@ -78,15 +81,19 @@ int main() {
     assert(screenOff && g_sleeping && WiFi.getMode() == WIFI_OFF);
     loop();
     assert(g_sleeping && naps == 1);
-    wakeCause = ESP_SLEEP_WAKEUP_UART;
+    assert(millis() - wokeAt >= 250);
+    wakeCauses |= 1U << ESP_SLEEP_WAKEUP_UART;
     loop();
     assert(!g_sleeping && !screenOff && WiFi.getMode() == WIFI_STA);
     assert(send(R"({"id":29,"cmd":"ping"})")["id"] == 29);
     send(R"({"cmd":"sleep"})");
     assert(g_sleeping && screenOff);
-    Serial.usb = true;
+    wakeCauses = 1U << ESP_SLEEP_WAKEUP_TIMER;
+    Serial.attaching = true;
     loop();
-    assert(naps == 2 && screenOff);
+    assert(Serial.usb && screenOff && WiFi.getMode() == WIFI_OFF);
+    loop();
+    assert(naps == 3 && screenOff);
     Serial.in = "wake\nautosleep 0\nwifi add \"Two Words\" \"private-secret\"\nwifi list\n";
     loop();
     loop();
@@ -101,6 +108,6 @@ int main() {
     for (int i = 0; i < 16; ++i)
         assert(!setNetwork(String(i), "private-test", true, false));
     assert(send(R"({"cmd":"wifi_add","ssid":"extra"})", false)["error"] == "profiles_full");
-    assert(g_profiles.count == 16);
+    assert(g_profiles.count == 16 && g_ssid == "0");
     puts("PASS migration, profile rotation, retention, serial protocol, idle, sleep and wake");
 }

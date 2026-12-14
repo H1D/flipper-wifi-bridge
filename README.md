@@ -33,10 +33,10 @@ sleep
 wake
 ```
 
-- Store up to 16 SSIDs in insertion order. Adding the same SSID updates its password. The first entry starts connecting immediately. Further additions leave the active connection alone unless its password changed. Use `wifi set` to select immediately. Boot starts with the first saved entry. Allow 15 seconds per attempt. A dropped connection moves to the next saved network. After the last entry the list starts again.
+- Store up to 16 SSIDs in insertion order. Adding the same SSID updates its password. The first entry starts connecting immediately unless manually paused. Further additions leave the active connection alone unless its password changed. Use `wifi set` to select immediately. Boot starts with the first saved entry. Allow 15 seconds per attempt. A dropped connection moves to the next saved network. After the last entry the list starts again.
 - `wifi clear` removes all stored profiles. Listing returns names only. NVS is local storage, with no encryption configured by this project.
 - After 300 seconds without serial activity the bridge stops Wi-Fi and OTA, blanks the OLED, switches off the LED and uses ESP32-C3 Light-sleep. Pings count as activity. Automatic retries do not reset the timer. `autosleep` shows the current timeout. Set 1–86400 seconds, or 0 to disable the idle timer. Manual sleep still works. A short timeout can interrupt a network cycle.
-- UART activity wakes the module. A 5-second timer also checks for USB attachment without starting Wi-Fi. With a USB host attached the CPU stays awake so the console can receive commands. The radio and display stay off until serial activity. If UART wake setup fails the bridge uses the same fallback.
+- UART activity wakes the module. After each 5-second sleep the CPU allows up to 300 ms for USB attachment without starting Wi-Fi. With a USB host attached the CPU stays awake so the console can receive commands. The radio and display stay off until serial activity. If UART wake setup fails the bridge uses the same fallback.
 - Sleep disconnects Wi-Fi. Wait for status `up` before sending HTTP. With older Flipper clients the first ping after sleep can be lost. Rebuild the app with [fz_wifi](flipper_lib/fz_wifi.h) for automatic wake signalling. A running app that polls frequently keeps the module awake.
 
 ## Flipper UART

@@ -220,9 +220,14 @@ void connectIndex(unsigned index) {
     connectTo(p.ssid, p.pass);
 }
 
-void pauseWifi() {
+void resumeWifi() {
+    if (!g_paused) return;
+    g_paused = false;
+    if (g_profiles.count) connectIndex(0);
+}
+
+void stopWifi() {
     stopOta();
-    g_paused = true;
     g_wifiConnecting = false;
     WiFi.mode(WIFI_OFF);
     g_ssid = "";
@@ -241,7 +246,7 @@ const char* setNetwork(const String& ssid, const String& pass, bool save, bool s
     }
     bool changed = ssid != g_ssid || pass != g_pass;
     if ((select && (changed || WiFi.status() != WL_CONNECTED)) ||
-        g_ssid.isEmpty() || (ssid == g_ssid && changed)) connectTo(ssid, pass);
+        (!g_paused && g_ssid.isEmpty()) || (ssid == g_ssid && changed)) connectTo(ssid, pass);
     return nullptr;
 }
 
@@ -252,7 +257,7 @@ const char* forgetNetwork(const String& ssid, bool all) {
     else if (!next.remove(ssid.c_str())) return "not_found";
     if (!storeProfiles(next)) return "nvs_write";
     if (all || ssid == g_ssid) {
-        if (!next.count) pauseWifi();
+        if (!next.count) stopWifi();
         else connectIndex(index);
     }
     return nullptr;
@@ -297,8 +302,23 @@ void sleepTick() {
         return;
     }
     // Timer only checks USB attachment. It must not restart Wi-Fi.
-    if (esp_light_sleep_start() != ESP_OK) delay(20);
-    else if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UART) wakeUp();
+    if (esp_light_sleep_start() != ESP_OK) {
+        delay(20);
+        return;
+    }
+    if (esp_sleep_get_wakeup_causes() & (1U << ESP_SLEEP_WAKEUP_UART)) {
+        wakeUp();
+        return;
+    }
+    // Allow USB attach, reset and the first start-of-frame after the PHY restarts.
+    for (unsigned i = 0; i < 30; ++i) {
+        if (FlipperUart.available() || Serial.available()) {
+            wakeUp();
+            return;
+        }
+        if (Serial.isPlugged()) return;
+        delay(10);
+    }
 }
 
 void sendJsonReply(const JsonDocument& doc) {
@@ -570,9 +590,10 @@ void handleUartLine(const String& line) {
         } else if (cmd == "wifi_clear" || cmd == "wifi_remove") {
             error = forgetNetwork(req["ssid"] | "", cmd == "wifi_clear");
         } else if (cmd == "wifi_disconnect") {
-            pauseWifi();
-        } else if (cmd == "wake" && g_paused && g_profiles.count) {
-            connectIndex(0);
+            g_paused = true;
+            stopWifi();
+        } else if (cmd == "wake") {
+            resumeWifi();
         } else if (cmd == "autosleep") {
             if (!req["seconds"].is<uint32_t>() || req["seconds"].as<uint32_t>() > 86400)
                 error = "invalid_seconds";
@@ -719,7 +740,7 @@ void handleUsbCommand(const String& rawLine) {
         return;
     }
     if (line == "wake") {
-        if (g_paused && g_profiles.count) connectIndex(0);
+        resumeWifi();
         Serial.println("Awake");
         return;
     }
