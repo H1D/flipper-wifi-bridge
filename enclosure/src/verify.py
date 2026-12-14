@@ -14,31 +14,11 @@ swept=c.minkowski_sum(m.Manifold.cube((60.08,.08,.08)).translate((-.04,-.04,-.04
 print('expanded sleeve',swept.num_tri(),swept.status(),swept.volume())
 assert swept.status()==m.Error.NoError and swept.volume()>c.volume()
 assert abs((PCB-FLOOR)-2.16)<1e-6
-# The hook moves inwards during travel. Check the undeflected closed pose,
-# and the region inside the rear spring slot at maximum deflection.
 rest=solid(read('tray'))
-assert (rest ^ c).volume()<1e-6
-assert (rest ^ swept).volume()>0.5
-# Approximate the tip travel with a point load at the hook. This is a geometric test, not FEA.
-travel=ENGAGE+.095
-deflection=lambda x:travel*np.maximum(x-ARM_ROOT,0)**2*(3*(HOOK-ARM_ROOT)-np.maximum(x-ARM_ROOT,0))/(2*(HOOK-ARM_ROOT)**3)
-def move(x):return np.where(x<=HOOK,deflection(x),travel*(1+1.5*(x-HOOK)/(HOOK-ARM_ROOT)))
-assert move(ARM_ROOT)==0
-assert ARM_INNER-move(ARM_END)>RELIEF+.12
-assert SLOT+ENGAGE-travel<SLOT-.04
-print('Wire space',PCB-FLOOR,'mm; hook motion',travel,'mm; remaining slot at tip',ARM_INNER-move(ARM_END)-RELIEF)
-# Overbound the deflected hook and arm by including all space between
-# the compressed inner and outer extremes, through the length of the spring.
-uncaught=rest-m.Manifold.cube((ARM_END-HOOK+.1,3,4)).translate((HOOK-.05,SIDE,-.1))
-envelope=m.Manifold.cube((ARM_END-ARM_ROOT,SLOT-.07-(ARM_INNER-move(ARM_END)),TOP)).translate((ARM_ROOT,ARM_INNER-move(ARM_END),0))
-compressed=uncaught+envelope
-assert compressed.status()==m.Error.NoError
-# The opening retracts the hook far enough to pass inside the sleeve, but
-# the rear wire must stay on the other side of the slot.
-assert (solid(read('black'))^envelope).volume()<1e-6
+
 for n in ('tray','esp','header','green','black','red','blue'):
     pieces=[read(f'{n}_{i}') for i in range({'esp':8,'header':7}[n])] if n in ('esp','header') else [read(n)]
-    hits=[(compressed^swept).volume()] if n=='tray' else [(solid(o)^swept).volume() for o in pieces]
+    hits=[(solid(o)^swept).volume() for o in pieces]
     print(n,len(hits),'swept collision',sum(hits))
     assert max(hits)<1e-6
 
@@ -87,12 +67,21 @@ entry_hit=(rest ^ entry_sweep(c)).volume()
 print('Entry from +/-0.80 mm off centre, aligned after 2 mm, collision mm3',entry_hit)
 assert entry_hit<1e-6
 
+
+# Moving the pin axially from the back sweeps a cylinder. Verify the
+# full insertion path and confirm it locks the drawer in the closed sleeve.
+pin=solid(read('key'))
+full_pin=m.Manifold.cylinder(51,PIN_DIAMETER/2,quality=128).rotate((-90,0,0)).translate((PIN_X,-PIN_LENGTH/2,PIN_Z))
+for n in ('sleeve','tray','esp','header','green','black','red','blue'):
+    pieces=[read(f'{n}_{i}') for i in range({'esp':8,'header':7}[n])] if n in ('esp','header') else [read(n)]
+    assert all((solid(obj)^full_pin).volume()<1e-6 for obj in pieces),n
+assert (rest.translate((-.5,0,0))^pin).volume()>.5
+assert (pin.translate((-.5,0,0))^c).volume()>.1
+assert abs((2*HW-PIN_LENGTH)/2-.25)<1e-6
+print('Filament insertion clear. Cross-pin blocks withdrawal. Recess per end',HW-PIN_LENGTH/2)
+
 # Check the ends of the low rib and its flat central bearing on the final mesh.
 rib=trimesh.intersections.mesh_plane(read('sleeve'),[0,1,0],[0,-1.0,0])[:,:,[0,2]]
 for x,z in [(41.60,3.55+RIB_LEAD/2),(44,3.55),(47.67,3.55+RIB_LEAD/2)]:
     assert abs(min(heights(rib,x))-z)<.001
-# Keep the vertical locking face between the two small corner bevels.
-tab=trimesh.intersections.mesh_plane(read('tray'),[0,0,1],[0,0,1.75])[:,:,:2]
-for x,outer in [(HOOK-.05,SIDE),(HOOK+.05,SLOT+ENGAGE),(HOOK+2,SLOT+ENGAGE)]:
-    assert abs(max(heights(tab,x))-outer)<.001
-print('Header rib ramps and square lock shoulder verified')
+print('Integrated header stop and both ramps verified')

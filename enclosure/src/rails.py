@@ -38,16 +38,13 @@ PCB=2.30+EXTRA
 PITCH=2.54
 P9=34.19
 V=2.2
-ARM_ROOT=31.25
-ARM_END=50.55
-HOOK=46.00
-ARM_INNER=8.94
-RELIEF=7.60
-ENGAGE=.65
+PIN_X=49.95
+PIN_Z=1.78
+PIN_LENGTH=23.60
+PIN_DIAMETER=1.75
 ENTRY_RUN=.80
 ENTRY_FLARE=.45
 NOSE_BEVEL=.55
-RIB_LEAD=.45
 def B(a,b,c,d,e,f):
     return Pos((a+b)/2,-(c+d)/2,(e+f)/2)*Box(b-a,d-c,f-e)
 def profile(x0,x1,pts):
@@ -68,10 +65,19 @@ def mouth(x,scale):
         (-front,h),(w,h),(w,floor),(-w,floor),(-w,2.08-.20*scale),
         (-front,2.08-.20*scale),align=None)
 
+RIB_LEAD=.45
 def retaining_rib(x0,x1,v0,v1,z):
     # A flat bearing surface between two ramps, clear of the solder tails.
     return longitudinal(v0,v1,[(x0,z+RIB_LEAD),(x0+.70,z),(x1-.70,z),
                                 (x1,z+RIB_LEAD),(x1,7.20),(x0,7.20)])
+def along_v(x,h,v0,v1,r):
+    return Pos(x,-(v0+v1)/2,h)*Rot(90,0,0)*Cylinder(r,v1-v0)
+
+def pin_lead(v,r,depth):
+    # The filament travels from the rear towards the screen, along increasing v.
+    return Pos(PIN_X,-v,PIN_Z)*Rot(90,0,0)*Cone(r+depth,r,depth,
+        align=(Align.CENTER,Align.CENTER,Align.MIN))
+
 def world_to_local(obj):
     return Pos(0,-10.45,-33.65)*Rot(0,0,-90)*Rot(0,90,0)*obj
 
@@ -137,8 +143,12 @@ def cap(outer):
     shell+=retaining_rib(41.25,48.02,-.10,1.52,3.55)
     # Limit lift on the opposite end while leaving room for the solder joints.
     shell+=retaining_rib(33.05,41.50,.05,3.70,5.84)
-    # Recessed release on the back of the case. The rails carry extraction loads.
-    shell-=B(HOOK-.26,ARM_END+.22,-13,-10.28,.45,3.10)
+    # Cross-pin. Only the front wall has the close fit. The lead-ins
+    # centre the filament as it enters the sleeve and then the front wall.
+    shell-=along_v(PIN_X,PIN_Z,-13,10.65,1.02)
+    shell-=along_v(PIN_X,PIN_Z,10.55,13,.89)
+    shell-=pin_lead(-HW,1.02,.27)
+    shell-=pin_lead(SLOT,.89,.34)
     return shell
 
 def tray(outer):
@@ -181,14 +191,9 @@ def tray(outer):
         p=P9+i*PITCH
         body-=B(p-.60,p+.60,V-.60,V+.60,-1,1.0)
     body-=B(40.9,55,-.34,1.77,3.30,5.4)
-    # Free the side spring on three sides. Keep it attached at the left end.
-    body-=B(ARM_ROOT,ARM_END+.95,-11.5,-RELIEF,-.1,4.0)
-    beam=B(ARM_ROOT-.50,ARM_END,-SIDE,-ARM_INNER,0,TOP)
-    body+=beam
-    # Round off the root of the slot to spread bending strain.
-    root_edges=[e for e in body.edges() if abs(e.center().X-ARM_ROOT)<1e-4
-                and abs(e.center().Y-ARM_INNER)<1e-4 and e.length>1.8]
-    if root_edges: body=fillet(root_edges,.55)
+    body-=along_v(PIN_X,PIN_Z,-12,12,1.075)
+
+    body-=pin_lead(-SIDE,1.075,.20)
     # Taper the tray nose in plan and the short running pads from below.
     # Keep the straight part of each rail at its original width.
     for sign in (-1,1):
@@ -199,31 +204,17 @@ def tray(outer):
         low,high=sorted((sign*8.80,sign*SIDE))
         body-=longitudinal(low,high,[(end-.5,TOP),(end,TOP),(end,TOP-.30)])
         body-=profile(L-SEAM,end,[(sign*SIDE,0),(sign*(SIDE-.20),0),(sign*SIDE,.20)])
-    # Ease the return edge on the fixed side of the spring gap.
-    gap=ARM_END+.95
-    body-=plan_cut(-.1,TOP+.1,[(gap,SIDE-.30),(gap,SIDE),(gap+.55,SIDE)])
     # Widen the passage for the low header rib at both ends of the bridge.
     for x,direction in [(51.95,1),(end,-1)]:
         for y,side in [(-1.77,-1),(.34,1)]:
             body-=plan_cut(3.30,4.60,[(x,y),(x,y+side*.40),(x+direction*.70,y)])
         body-=longitudinal(-8.80,8.80,[(x,4.45),(x,4.10),(x+direction*.60,4.45)])
-    return body+hook()
-
-def hook():
-    # A ramp deflects the rear spring only while sliding. It relaxes inside the window.
-    y=SLOT+ENGAGE
-    ramp=extrude(Plane.XY.offset(.75)*Polygon((HOOK,SIDE-.20),(HOOK,y),
-               (HOOK+2.1,y),(ARM_END,SIDE),(ARM_END,SIDE-.20),align=None),
-               amount=2.05,dir=(0,0,1))
-    # Break the two outside corners while keeping a square locking shoulder.
-    for z,d in [(.75,.24),(2.80,-.24)]:
-        ramp-=profile(HOOK-.1,ARM_END+.1,[(-y,z),(-y+.24,z),(-y,z+d)])
-    return ramp
+    return body
 
 def wires():
     # Single-layer wire centres in physical routing coordinates (X, v, Z).
     # All four ends terminate on the six-way header. The last straight sections
-    # of the two TX/RX tails are stripped beside the retention land.
+    # of the two TX/RX tails are stripped beside the two UART posts.
     z=WIRE_Z
     paths=[
       [(11.54,9.34,z),(11.54,4.10,z),(29.98,4.10,z),(32.08,4.12,4.60),(34.19,V,4.60)],
@@ -266,10 +257,12 @@ def save_print(obj,name):
 
 def main():
     fz=world_to_local(import_step("src/flipper.stp"))
+    export_stl(fz,"view/host.stl",tolerance=.013,angular_tolerance=.1)
     outside=envelope(fz)
     c,t=cap(outside),tray(outside)
     esp,hdr=board(),header()
-    parts={'sleeve':c,'tray':t,'esp':esp,'header':hdr,**wires()}
+    pin=along_v(PIN_X,PIN_Z,-PIN_LENGTH/2,PIN_LENGTH/2,PIN_DIAMETER/2)
+    parts={'sleeve':c,'tray':t,'key':pin,'esp':esp,'header':hdr,**wires()}
     for n,o in parts.items():
         o.label=n
         assert o.is_valid and (n in ("esp","header") or len(o.solids())==1), n
@@ -292,6 +285,7 @@ def main():
         export_step(o,f'step/{n}.step')
     save_print(Rot(3,0,0)*Rot(0,125,0)*c,'sleeve')
     save_print(Rot(90,0,0)*t,'tray')
+    export_step(Compound(children=[c,t,pin]), 'step/enclosure.step')
     export_step(Compound(children=list(parts.values())), 'step/module.step')
     export_step(Compound(children=[fz,*parts.values()]), 'step/assembly.step')
 if __name__=='__main__': main()

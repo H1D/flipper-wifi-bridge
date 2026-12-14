@@ -16,9 +16,10 @@ For one bridge on a bare Flipper Zero. [Printable BOM and wiring diagram · A4 P
 | <img src="enclosure/view/bom/header.png" width="172" alt="Six straight posts with two solder tails trimmed flush"> | 1 | **Straight 1×6 male header** · 2.54 mm pitch, 0.64 mm square pins, 6 mm mating length. Cut a longer strip to six positions. The picture shows the trimmed solder side. |
 | <img src="enclosure/view/bom/wire.png" width="172" alt="Four insulated leads in the shape of the wire routes"> | 4 leads | **26 AWG stranded silicone wire** · Allow 21 cm total for the suggested blanks below. The model uses 2.0 mm outside diameter in a 2.16 mm space. Measure over the insulation. |
 | <img src="enclosure/view/bom/sleeve.png" width="172" alt="Upper sleeve with OLED window"> | 1 | **[Sleeve](enclosure/print/sleeve.stl)** · Printed top with OLED opening, rails and header restraint. |
-| <img src="enclosure/view/bom/tray.png" width="172" alt="Sliding tray with six pin holes and integral rear spring"> | 1 | **[Tray](enclosure/print/tray.stl)** · Printed base with an integral lock. The tray is shown in teal for clarity. Both parts can print in one colour. |
+| <img src="enclosure/view/bom/tray.png" width="172" alt="Sliding tray with six pin holes and a transverse bore"> | 1 | **[Tray](enclosure/print/tray.stl)** · Slide the base in from the left with the six holes leading. |
+| <img src="enclosure/view/bom/key.png" width="172" alt="Straight piece of filament"> | 1 | **Locking pin** · Cut **23.6 mm** of straight **Ø1.75 mm** filament. [Insert it from the back](enclosure/view/insert.png) once the tray is fully seated. |
 
-The [P2S project](enclosure/print/Flipper-WiFi-Bridge-P2S.3mf) uses about **10.83 g of PLA** for the pair including supports and brim. Have solder, a soldering iron, cutters and a USB-C data cable on hand. No screws, loose locking pin or separate header clamp are required.
+The enclosure has [three parts](enclosure/view/parts.png). The [P2S project](enclosure/print/Flipper-WiFi-Bridge-P2S.3mf) prints the sleeve and tray together in one colour using **10.8 g of PLA** including supports and brim. Cut the pin directly from the spool. Have solder, a soldering iron, cutters and a USB-C data cable on hand.
 
 ## Wiring and cut list
 
@@ -31,7 +32,7 @@ The [P2S project](enclosure/print/Flipper-WiFi-Bridge-P2S.3mf) uses about **10.8
 | Blue | 13 · TX | GPIO20 · RX | 37.5 mm | 50 mm |
 | Green | 14 · RX | GPIO21 · TX | 37.5 mm | 50 mm |
 
-The route lengths follow the wire centre lines in CAD. Start with the longer blanks, dry-fit them in one layer, then trim for stripping and soldering. Keep the black lead clear of the rear spring. Leave all six mating pins intact. On the solder side, trim pins 10 and 12 flush and leave 1.8 mm tails on the four wired pins.
+The route lengths follow the wire centre lines in CAD. Start with the longer blanks, dry-fit them in one layer, then trim for stripping and soldering. Route the black lead around the rear of the board. Leave all six mating pins intact. On the solder side, trim pins 10 and 12 flush and leave 1.8 mm tails on the four wired pins.
 
 ![Loaded tray entering the sleeve from the left, header first](enclosure/view/slide.png)
 
