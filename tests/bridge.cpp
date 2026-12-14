@@ -92,8 +92,22 @@ int main() {
     Serial.attaching = true;
     loop();
     assert(Serial.usb && screenOff && WiFi.getMode() == WIFI_OFF);
+    delay(20);
+    assert(!Serial.isPlugged());
+    while (millis() - wokeAt < 245) {
+        loop();
+        assert(naps == 3 && screenOff);
+    }
     loop();
-    assert(naps == 3 && screenOff);
+    assert(Serial.usb && naps == 3);
+    Serial.attaching = Serial.usb = false;
+    delay(200);
+    loop();
+    assert(naps == 3);
+    delay(60);
+    loop();
+    assert(naps == 4 && screenOff && WiFi.getMode() == WIFI_OFF);
+    Serial.usb = true;
     Serial.in = "wake\nautosleep 0\nwifi add \"Two Words\" \"private-secret\"\nwifi list\n";
     loop();
     loop();

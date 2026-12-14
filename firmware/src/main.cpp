@@ -55,6 +55,8 @@ Profiles g_profiles;
 uint32_t g_idleSeconds = 300;
 uint32_t g_activityMs = 0;
 bool g_sleeping = false;
+bool g_usbSeen = false;
+uint32_t g_usbSeenMs = 0;
 bool g_paused = false;
 bool g_wakeReady = false;
 String g_ssid;
@@ -279,6 +281,7 @@ void enterSleep() {
     g_oled.powerSave(true);
     g_uartLine = "";
     g_usbLine = "";
+    g_usbSeen = false;
     g_sleeping = true;
 }
 
@@ -291,13 +294,24 @@ void wakeUp() {
     else syncOledStatus(true);
 }
 
+// Bus resets temporarily suppress USB start-of-frame packets during enumeration.
+bool usbHostPresent() {
+    if (Serial.isPlugged()) {
+        g_usbSeenMs = millis();
+        g_usbSeen = true;
+    } else if (millis() - g_usbSeenMs >= 250) {
+        g_usbSeen = false;
+    }
+    return g_usbSeen;
+}
+
 void sleepTick() {
     if (FlipperUart.available() || Serial.available()) {
         wakeUp();
         return;
     }
     // A USB host needs CDC to stay enumerated. The radio and screen stay off.
-    if (!g_wakeReady || Serial.isPlugged()) {
+    if (!g_wakeReady || usbHostPresent()) {
         delay(20);
         return;
     }
@@ -316,7 +330,7 @@ void sleepTick() {
             wakeUp();
             return;
         }
-        if (Serial.isPlugged()) return;
+        if (usbHostPresent()) return;
         delay(10);
     }
 }

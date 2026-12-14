@@ -103,7 +103,11 @@ struct HardwareSerial {
     void setClockSource(int) {}
     void setRxBufferSize(int) {}
     bool isPlugged() {
-        if (attaching && millis() - wokeAt >= 180) usb = true;
+        // Host starts sending frames, then resets the bus for another 50 ms.
+        if (attaching) {
+            uint32_t elapsed = millis() - wokeAt;
+            usb = elapsed >= 180 && (elapsed < 195 || elapsed >= 245);
+        }
         return usb;
     }
     void flush() {}
