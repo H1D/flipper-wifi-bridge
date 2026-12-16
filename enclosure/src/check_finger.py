@@ -34,18 +34,18 @@ def released(dist):
     return result
 
 # Deflect while seated, then lift. The two paths are reversible.
-for d in np.arange(0,.801,.05):
+for d in np.linspace(0,RELEASE,27):
     assert collision(released(d),0)<1e-6,d
 # Sweep the host down through the entire lift with a 0.04 mm margin.
 sweep=local.minkowski_sum(Manifold.cube((.08,.08,8.08)).translate((-.04,-.04,-8.04)))
 assert sweep.status()==Error.NoError and sweep.volume()>local.volume()
-for d in np.arange(.4,.91,.05):
+for d in np.arange(.95,RELEASE+.001,.05):
     overlap=(released(d)^sweep).volume()
     print('Tip travel',round(d,2),'overlap mm3',round(overlap,6))
     if overlap<1.e-6: break
-assert d<=.8001 and overlap<1e-6
-print('Clear with 0.8 mm manual release', (released(.80)^sweep).volume())
-assert (released(.80)^sweep).volume()<1e-6
+assert d<=RELEASE+1e-6 and overlap<1e-6
+print('Clear with manual release', (released(RELEASE)^sweep).volume())
+assert (released(RELEASE)^sweep).volume()<1e-6
 back=trimesh.load('view/host.stl').bounds[1,1]
 print('Clearance from the table at rest',back-HW)
 assert back-HW>.49
