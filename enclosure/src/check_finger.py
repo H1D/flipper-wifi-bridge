@@ -49,3 +49,13 @@ assert (released(RELEASE)^sweep).volume()<1e-6
 back=trimesh.load('view/host.stl').bounds[1,1]
 print('Clearance from the table at rest',back-HW)
 assert back-HW>.49
+
+# Sample the pad clear of the screw opening along the device's rear axis.
+for x,z in [(-9.0,-5.5),(-8.8,-5.0),(-8.0,-4.5),(-7.2,-4.2),(-5.3,-6.2)]:
+    start,end=(x,14,z),(x,6,z)
+    pad=finger.ray_cast(start,end)
+    rim=local.ray_cast(start,end)
+    assert len(pad)==2 and rim
+    gap=pad[-1].position[1]-rim[0].position[1]
+    print('Rear clearance',x,z,round(gap,3))
+    assert .24<gap<.32

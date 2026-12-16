@@ -20,13 +20,13 @@ Open [rails.html](rails.html) locally to see the wire cross-section, assembly se
 
 ![The grooved end of the spring finger over the upper screw recess](view/finger.png)
 
-The default tray has a **0.96 mm thick spring tab**. Viewed from the [back](view/back.png), the tip fits into the upper-right screw recess on the OLED end. The [tapered boss on the underside](view/inside.png) catches the rim when the module lifts. The arm widens in 45° steps into a chamfered grip. Three diagonal grooves run 0.32 mm deep in the raised pad. Leave the screw in place. The outer face sits 0.50 mm inside the back plane of the bare device.
+The default tray has a **1.02 mm thick spring tab**. Viewed from the [back](view/back.png), the tip fits into the upper-right screw recess on the OLED end. The [tapered boss on the underside](view/inside.png) catches the rim when the module lifts. The [straight arm follows the rear bevel](view/profile.png). Its inner face sits 0.26 mm off the reference plane, measured perpendicular to the bevel. The round pad has two shallow grip lines and a small chamfer underneath for a fingernail. Leave the screw in place. The outermost part of the arm stays 0.50 mm inside the back plane of the bare device.
 
 The tab is experimental. For a friction fit on the GPIO pins alone, substitute the [plain tray STL](print/tray-plain.stl) or [plain tray STEP](step/tray-plain.step). Both trays fit the same sleeve and pin. Print one tray only.
 
 ## End faces and screen
 
-Two [shallow tracks](view/top.png) lead away from the OLED window. Three diagonal grooves on the roof and beside the pin echo the grip. All of these recesses have closed bottoms. See the [matte white enclosure](view/white.png) and [grip detail](view/whitegrip.png).
+The [smooth roof](view/top.png) has a single opening for the display. See the [matte white enclosure](view/white.png) and [grip detail](view/whitegrip.png).
 
 At the [OLED end](view/left.png) and the [header end](view/right.png), a single centre plane joins the front and back bevels. Each centre plane runs between the original break lines at a 55° slope in front view.
 
@@ -44,7 +44,7 @@ In the entry test the tray begins up to 0.80 mm to either side and moves back to
 
 ## Wire clearance
 
-The wire bed has **2.16 mm** of clearance above a 0.64 mm floor. The case rises 8.50 mm above the Flipper. The enclosure with the tab measures 74.59 × 24.10 × 17.17 mm including the skirts and tab. The plain version measures 73.29 × 24.10 × 14.28 mm.
+The wire bed has **2.16 mm** of clearance above a 0.64 mm floor. The case rises 8.50 mm above the Flipper. The enclosure with the tab measures 74.28 × 24.10 × 16.98 mm including the skirts and tab. The plain version measures 73.29 × 24.10 × 14.28 mm.
 
 The model assumes a 25 × 20.5 mm ESP32-C3 OLED 0.42″ board and four 26 AWG wires with **2.00 mm outside diameter**. At a section through the straight runs each centered wire has 0.08 mm clearance above and below. This is a nominal CAD fit. Insulation diameter varies, and the underside component and PCB supports use some of the space elsewhere. Check that the PCB rests on its supports without pressure on the wires.
 
@@ -52,11 +52,11 @@ The model assumes a 25 × 20.5 mm ESP32-C3 OLED 0.42″ board and four 26 AWG wi
 
 ## Print and clean up
 
-If you have the matching sleeve with a 45° scarf joint, you can reuse it. The [tray-only project](print/Flipper-Tray-P2S.3mf) and [sliced tray](print/Flipper-Tray-P2S.gcode.3mf) use the same print settings as the full set. Allow 35 min and 5.79 g of filament for the tray alone.
+If you have the matching sleeve with a 45° scarf joint, you can reuse it. The [tray-only project](print/Flipper-Tray-P2S.3mf) and [sliced tray](print/Flipper-Tray-P2S.gcode.3mf) use the same print settings as the full set. Allow 34 min and 5.75 g of filament for the tray alone.
 
 - [Editable Bambu Studio project](print/Flipper-WiFi-Bridge-P2S.3mf) and [sliced plate](print/Flipper-WiFi-Bridge-P2S.gcode.3mf) for a Bambu Lab P2S, 0.4 mm High Flow nozzle, Textured PEI and white Bambu PLA Matte. Match the AMS slot before printing.
 - Use the saved orientation. The sleeve sits on its angled end and the tray rests on its long side. The STL files are also in print orientation.
-- 0.16 mm layers, Arachne, four walls, 25% infill, 8 mm brim, automatic normal supports with Snug style and a 22° threshold. Estimated total 1 h 11 min and 12.24 g. The [plate view](view/plate.png) highlights supports in teal. The project blocks supports inside the transverse pin bores. Everything prints in one filament.
+- 0.16 mm layers, Arachne, four walls, 25% infill, 8 mm brim, automatic normal supports with Snug style and a 22° threshold. Estimated total 1 h 06 min and 11.98 g. The [plate view](view/plate.png) highlights supports in teal. The project blocks supports inside the transverse pin bores and at the root of the spring tab. Everything prints in one filament.
 - Remove the brim and clear the rails, six pin openings, USB-C pocket, header rib and pin bores. Trim the ends of the filament pin square and remove any burrs. Keep the smaller front bore intact. Support the tab at its base and remove support material from beneath the grooved pad and arm before testing the flex.
 
 ## Assembly
@@ -74,7 +74,7 @@ If you have the matching sleeve with a 45° scarf joint, you can reuse it. The [
 
 To fit the module, line up all six mating pins. Gently pull the grooved pad of the tab away from the back by about 1.3 mm. Seat the module straight down, then release the tab over the recess. Stop if it binds. Try the empty case first to check the tab on your device.
 
-**Before lifting the module**, pull the grooved pad away from the back just enough to clear the rim. Lift straight up without twisting the pins. Leave the filament pin in place during removal.
+**Before lifting the module**, use the small chamfer under the round end to ease the tab away from the back by about 1.3 mm until the boss clears the rim. Lift straight up without twisting the pins. Leave the filament pin in place during removal.
 
 To open the unplugged case, use a blunt tool about 1.5 mm in diameter to push the pin out from the screen side towards the back. Remove the pin completely, then slide the tray left.
 

@@ -157,36 +157,6 @@ def envelope(fz):
     # Keep only the outer shell. Discard disconnected volumes inside the display and buttons.
     return max((outer-(Pos(0,0,.27)*fz)).solids(),key=lambda s:s.volume)
 
-# Blind cuts, with a solid roof under every recess. The inside of the
-# sleeve and the screen opening are unchanged.
-def panel(shell):
-    cuts=[
-        [(24.9,-6.32),(28.52,-2.70),(40.1,-2.70),(42.52,-5.12),
-         (48.26,-5.12),(47.86,-6.0),(42.14,-6.0),(39.72,-3.58),
-         (28.90,-3.58),(26.16,-6.32)],
-        [(24.90,6.12),(26.16,6.12),(28.14,4.14),(34.52,4.14),
-         (35.4,3.26),(27.76,3.26)],
-    ]
-    for p in cuts:
-        shell-=plan_cut(H-.32,H+.4,p)
-    # A shallow bevel along the three long slots catches side light.
-    for i in range(3):
-        x=44.2+i*3.06
-        y=-3.48+i*.72
-        def slot(z,flare):
-            dx=.46*flare
-            edge=1.101*flare
-            end=.46*(5.68-y)
-            return Plane.XY.offset(z)*Polygon((x-edge-dx,y-flare),(x+1.66+edge-dx,y-flare),
-                (x+1.66+end+edge+dx,5.68+flare),(x+end-edge+dx,5.68+flare),align=None)
-        shell-=loft([slot(H-.32,0),slot(H-.14,0),slot(H+.05,.19)],ruled=True)
-    # Echo the grip on the front land beside the pin, clear of the bore.
-    for i in range(3):
-        x=39.3+2.10*i
-        shell-=longitudinal(HW-.35,HW+.3,[(x,.45),(x+1.05,.45),
-            (x+2.68,4.0),(x+1.63,4.0)])
-    return shell
-
 def cap(outer,back_plane):
     shell=joint(outer,back_plane,False)
     shell-=profile(L-1,STOP,slot_section())
@@ -217,7 +187,7 @@ def cap(outer,back_plane):
     shell-=along_v(PIN_X,PIN_Z,10.55,13,.89)
     shell-=pin_lead(-HW,1.02,.27)
     shell-=pin_lead(SLOT,.89,.34)
-    return panel(shell)
+    return shell
 
 def tray(outer,back_plane):
     end=STOP-.18
@@ -279,49 +249,59 @@ def tray(outer,back_plane):
         body-=longitudinal(-8.80,8.80,[(x,4.45),(x,4.10),(x+direction*.60,4.45)])
     return body
 
-# The diagonal grip covers the upper screw recess. The arm is continuous
-# through the dogleg, with all texture confined to the wider end pad.
+# The arm follows the supporting plane of the Flipper's rear bevel.
 RECESS_X=-7.20
 RECESS_Z=-6.65
 LIFT=.46
 ROOT_X=4.60
-ARM_THICKNESS=.96
+ARM_THICKNESS=1.02
 TIP_Y=8.42
 RELEASE=1.30
-GRIP_DEPTH=.32
-def rear_finger(body):
+GRIP_DEPTH=.22
+BEVEL_GAP=.26
+def rear_finger(body,back_plane):
+    n,d=back_plane
+    def below(obj,offset):
+        return split(obj,bisect_by=Plane(origin=n*(d+offset),z_dir=n),keep=Keep.BOTTOM)
+    # Space for flexure where the sloped arm merges into the flat rear wall.
     inner=HW-ARM_THICKNESS
-    # Keep the PCB pocket and the upper part of the end bevel intact.
     relief=B(-11,ROOT_X,-14,-10.39,-10,2.38)
     root_edge=[e for e in relief.edges().filter_by(Axis.Z)
                if e.center().X>ROOT_X-.01 and e.center().Y<10.40]
     body-=fillet(root_edge,.56)
-    # Seen from behind, the two 45 degree steps follow the rear bevel.
-    outline=[(6.26,1.92),(3.36,1.92),(.12,-1.32),(-1.90,-1.32),
-             (-4.18,-3.60),(-8.42,-3.60),(-9.85,-5.03),(-9.85,-7.40),
-             (-8.53,-8.72),(-5.84,-8.72),(-3.55,-6.43),(-3.55,-5.83),
-             (-1.64,-3.92),(.38,-3.92),(2.62,-1.68),(6.26,-1.68)]
-    finger=longitudinal(-HW,-inner,outline)
-    # Soften the re-entrant corners at the changes of direction.
-    finger=fillet(finger.edges().filter_by(Axis.Y),.32)
-    finger=chamfer(finger.edges().group_by(Axis.Y)[-1],.22)
-    # Back the grip with extra material so the grooves leave a full web.
-    pad=[(-4.54,-3.86),(-8.26,-3.86),(-9.59,-5.19),(-9.59,-7.25),
-         (-8.38,-8.46),(-5.99,-8.46),(-4.54,-7.01)]
-    finger+=longitudinal(-inner-.04,-inner+.36,pad)
-    for dx in (-1.34,0,1.34):
-        x=RECESS_X+dx
-        bottom=-7.70+max(0,-dx)*.45
-        top=-4.62-max(0,dx)*.45
-        def slot(z): return x+.46*(z+6.16)
-        cut=[(slot(bottom)-.37,bottom),(slot(bottom)+.37,bottom),
-             (slot(top)+.37,top),(slot(top)-.37,top)]
-        finger-=longitudinal(-HW-.20,-HW+GRIP_DEPTH,cut)
-    # Flare the root gradually on its inner face.
-    gusset=plan_cut(-1.62,1.60,[(ROOT_X-.84,inner+.02),(ROOT_X+.06,inner+.02),(ROOT_X+.06,inner-.32)])
-    finger+=gusset
     x,z=RECESS_X,RECESS_Z+LIFT
-    head=along_v(x,z,-inner,-9.60,1.03)
+    # Straight common tangents between the round end and the narrower root.
+    a,b=Vector(x,0,z),Vector(5.18,0,.49)
+    axis=(b-a).normalized()
+    side=Vector(-axis.Z,0,axis.X)
+    tip,root=2.34,1.52
+    k=(tip-root)/(b-a).length
+    dirs=[axis*k+side*i*(1-k*k)**.5 for i in (-1,1)]
+    pts=[p+v*r for p,r in [(a,tip),(b,root)] for v in dirs]
+    finger=longitudinal(-HW,-8,[(pts[i].X,pts[i].Z) for i in [0,2,3,1]])
+    for p,r in [(a,tip),(b,root)]:
+        finger+=along_v(p.X,p.Z,-HW,-8,r)
+    finger=below(finger,BEVEL_GAP+ARM_THICKNESS)
+    cutter=below(B(-12,7,-inner,-6,-10,4),BEVEL_GAP)
+    finger-=cutter
+    # Ease the fingertip edge. Keep the two grip lines shallow.
+    face=max([f for f in finger.faces() if f.normal_at().dot(n)>.99999],key=lambda f:f.area)
+    edges=[e for e in face.edges() if e.center().Y<HW-.001]
+    finger=chamfer(edges,.18)
+    # A tiny bevel under the free rim gives a nail a start without a lip.
+    nail_normal=n+axis
+    nail_limit=d+BEVEL_GAP+axis.dot(a)-tip+.34
+    finger=split(finger,bisect_by=Plane(origin=nail_normal*(nail_limit/nail_normal.dot(nail_normal)),z_dir=nail_normal),keep=Keep.TOP)
+    for dx in (-.64,.64):
+        p=a+axis*dx
+        ends=[p+side*i*1.12 for i in (-1,1)]
+        groove=longitudinal(-14,-7,[(q.X,q.Z) for q in (ends[0]-axis*.35,ends[1]-axis*.35,ends[1]+axis*.35,ends[0]+axis*.35)])
+        for q in ends:
+            groove+=along_v(q.X,q.Z,-14,-7,.35)
+        finger-=groove-below(groove,BEVEL_GAP+ARM_THICKNESS-GRIP_DEPTH)
+    gusset=plan_cut(-1.22,1.48,[(ROOT_X-.84,inner+.02),(ROOT_X+.06,inner+.02),(ROOT_X+.06,inner-.32)])
+    finger+=gusset
+    head=along_v(x,z,-10.34,-9.60,1.03)
     ramp=Pos(x,TIP_Y,z)*Rot(-90,0,0)*Cone(.44,1.03,9.60-TIP_Y,
         align=(Align.CENTER,Align.CENTER,Align.MIN))
     ramp=fillet(ramp.edges().group_by(Axis.Y)[0],.22)
@@ -380,7 +360,7 @@ def main():
     export_stl(plain,"view/plain.stl",tolerance=.012,angular_tolerance=.08)
     export_step(plain,'step/tray-plain.step')
     save_print(Rot(90,0,0)*plain,'tray-plain')
-    t=rear_finger(plain)
+    t=rear_finger(plain,faces[1029])
     esp,hdr=board(),header()
     pin=along_v(PIN_X,PIN_Z,-PIN_LENGTH/2,PIN_LENGTH/2,PIN_DIAMETER/2)
     parts={'sleeve':c,'tray':t,'key':pin,'esp':esp,'header':hdr,**wires()}

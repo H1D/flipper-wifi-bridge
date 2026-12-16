@@ -19,7 +19,7 @@ For one bridge on a bare Flipper Zero. [Printable BOM and wiring diagram · A4 P
 | <img src="enclosure/view/bom/tray.png" width="172" alt="Sliding tray with six pin holes and a transverse bore"> | 1 | **[Tray](enclosure/print/tray.stl)** · The [rear tab](enclosure/view/finger.png) engages the existing screw recess. Choose the [plain tray](enclosure/print/tray-plain.stl) for a pull-off fit. Print one tray only. |
 | <img src="enclosure/view/bom/key.png" width="172" alt="Straight piece of filament"> | 1 | **Locking pin** · Cut **23.6 mm** of straight **Ø1.75 mm** filament. [Insert it from the back](enclosure/view/insert.png) once the tray is fully seated. |
 
-The enclosure has [three parts](enclosure/view/parts.png). The [P2S project](enclosure/print/Flipper-WiFi-Bridge-P2S.3mf) prints the sleeve and tray together in one colour using **12.24 g of matte white PLA** including supports and brim. If you already have the sleeve with the 45° scarf joint, use the [tray-only project](enclosure/print/Flipper-Tray-P2S.3mf). Cut the pin directly from the spool. Have solder, a soldering iron, cutters and a USB-C data cable on hand.
+The enclosure has [three parts](enclosure/view/parts.png). The [P2S project](enclosure/print/Flipper-WiFi-Bridge-P2S.3mf) prints the sleeve and tray together in one colour using **11.98 g of matte white PLA** including supports and brim. If you already have the sleeve with the 45° scarf joint, use the [tray-only project](enclosure/print/Flipper-Tray-P2S.3mf). Cut the pin directly from the spool. Have solder, a soldering iron, cutters and a USB-C data cable on hand.
 
 ## Wiring and cut list
 
