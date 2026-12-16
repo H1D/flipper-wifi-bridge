@@ -16,10 +16,10 @@ For one bridge on a bare Flipper Zero. [Printable BOM and wiring diagram · A4 P
 | <img src="enclosure/view/bom/header.png" width="172" alt="Six straight posts with two solder tails trimmed flush"> | 1 | **Straight 1×6 male header** · 2.54 mm pitch, 0.64 mm square pins, 6 mm mating length. Cut a longer strip to six positions. The picture shows the trimmed solder side. |
 | <img src="enclosure/view/bom/wire.png" width="172" alt="Four insulated leads in the shape of the wire routes"> | 4 leads | **26 AWG stranded silicone wire** · Allow 21 cm total for the suggested blanks below. The model uses 2.0 mm outside diameter in a 2.16 mm space. Measure over the insulation. |
 | <img src="enclosure/view/bom/sleeve.png" width="172" alt="Upper sleeve with OLED window"> | 1 | **[Sleeve](enclosure/print/sleeve.stl)** · Printed top with OLED opening, rails and header restraint. |
-| <img src="enclosure/view/bom/tray.png" width="172" alt="Sliding tray with six pin holes and a transverse bore"> | 1 | **[Tray](enclosure/print/tray.stl)** · Slide the base in from the left with the six holes leading. |
+| <img src="enclosure/view/bom/tray.png" width="172" alt="Sliding tray with six pin holes and a transverse bore"> | 1 | **[Tray](enclosure/print/tray.stl)** · The [rear tab](enclosure/view/finger.png) engages the existing screw recess. Choose the [plain tray](enclosure/print/tray-plain.stl) for a pull-off fit. Print one tray only. |
 | <img src="enclosure/view/bom/key.png" width="172" alt="Straight piece of filament"> | 1 | **Locking pin** · Cut **23.6 mm** of straight **Ø1.75 mm** filament. [Insert it from the back](enclosure/view/insert.png) once the tray is fully seated. |
 
-The enclosure has [three parts](enclosure/view/parts.png). The [P2S project](enclosure/print/Flipper-WiFi-Bridge-P2S.3mf) prints the sleeve and tray together in one colour using **10.8 g of PLA** including supports and brim. Cut the pin directly from the spool. Have solder, a soldering iron, cutters and a USB-C data cable on hand.
+The enclosure has [three parts](enclosure/view/parts.png). The [P2S project](enclosure/print/Flipper-WiFi-Bridge-P2S.3mf) prints the sleeve and tray together in one colour using **12 g of matte white PLA** including supports and brim. Cut the pin directly from the spool. Have solder, a soldering iron, cutters and a USB-C data cable on hand.
 
 ## Wiring and cut list
 

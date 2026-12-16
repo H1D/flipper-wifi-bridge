@@ -16,19 +16,11 @@ assert swept.status()==m.Error.NoError and swept.volume()>c.volume()
 assert abs((PCB-FLOOR)-2.16)<1e-6
 rest=solid(read('tray'))
 
-for n in ('tray','esp','header','green','black','red','blue'):
+for n in ('tray','plain','esp','header','green','black','red','blue'):
     pieces=[read(f'{n}_{i}') for i in range({'esp':8,'header':7}[n])] if n in ('esp','header') else [read(n)]
     hits=[(solid(o)^swept).volume() for o in pieces]
     print(n,len(hits),'swept collision',sum(hits))
     assert max(hits)<1e-6
-
-# Compare the front elevation of the printed parts with the STEP's shoulder lines.
-for h in np.arange(0.,H,.25):
-    for name,side,ref in [('tray',np.min,LX+h*SLOPE),('sleeve',np.max,RX-h*SLOPE)]:
-        section=trimesh.intersections.mesh_plane(read(name),[0,0,1],[0,0,h])
-        x=side(section[:,:,0])
-        assert abs(x-ref)<.01,(name,h,x,ref)
-print('Both front edges match their 55 degree design lines within 0.01 mm in the mesh')
 
 # Measure the actual STL cross-section at the four wire centres in the bed.
 def cross_section(name):
@@ -85,3 +77,30 @@ rib=trimesh.intersections.mesh_plane(read('sleeve'),[0,1,0],[0,-1.0,0])[:,:,[0,2
 for x,z in [(41.60,3.55+RIB_LEAD/2),(44,3.55),(47.67,3.55+RIB_LEAD/2)]:
     assert abs(min(heights(rib,x))-z)<.001
 print('Integrated header stop and both ramps verified')
+
+# Check the actual OLED throat just above the inner roof. X follows the
+# short dimension of the display, Y follows the 72-pixel rows.
+lid=read('sleeve')
+rings=lid.section([0,0,1],[0,0,7.18]).discrete
+window=next(r for r in rings if r[:,0].min()>12 and r[:,0].max()<24)
+assert np.allclose(np.ptp(window[:,:2],axis=0),[WINDOW_HEIGHT,WINDOW_WIDTH],atol=.001)
+active=read('esp_3').bounds[:,:2]
+margins=np.array([active[0]-window[:,:2].min(axis=0),window[:,:2].max(axis=0)-active[1]])
+print('OLED margins (X, Y)',margins.round(3))
+assert margins[:,0].min()>1.60 and margins[:,1].min()>.62
+
+# Check both scarf faces and the short outer flats on three cross sections.
+for normal,origin,axis,sign,surface in [([0,1,0],[0,-.45,0],2,1,H),
+        ([0,0,1],[0,0,-1.00],1,1,HW),([0,0,1],[0,0,2.50],1,-1,HW)]:
+    def section(mesh):
+        seg=trimesh.intersections.mesh_plane(mesh,normal,origin)[:,:,[axis,0]]
+        seg[:,:,0]=surface-sign*seg[:,:,0]
+        return seg
+    sa,sb=section(lid),section(read('tray'))
+    for depth in [.06,.30,.45,.60]:
+        a=min(heights(sa,depth))
+        b=max(n for n in heights(sb,depth) if n<L+1.)
+        assert abs(a-(L+max(0,depth-LAND)))<.002,(a,b,depth)
+        assert abs(a-b-(SEAM if depth<LAND else RAMP_GAP))<.002,(a,b,depth)
+    assert b>L+.20
+    print('Blocked normal sight line at',axis,sign,'by depth 0.60 mm')

@@ -4,14 +4,15 @@ import trimesh
 import numpy as np
 
 host = world_to_local(import_step("src/flipper.stp"))
-shell = trimesh.util.concatenate([trimesh.load("view/"+name+".stl") for name in ("tray", "sleeve")])
-# Check each individual plane against the finished mesh, including the transverse draft.
+shell = trimesh.util.concatenate([trimesh.load("view/"+name+".stl") for name in ("plain", "sleeve")])
+# Measure the underlying end planes before the rear finger and its relief.
+# The finger intentionally extends beyond the rear bevel.
 for index,normal,offset in planes(host):
     error = shell.vertices @ np.array(tuple(normal)) - offset
     patch = np.all(abs(error[shell.faces]) < .002, axis=1)
     area = shell.area_faces[patch].sum()
     assert area > 5 and error.max() < .002, (index,area,error.max())
-    print(index, "area on the host plane, mm2", round(area, 2), "max deviation, mm", abs(error[shell.faces[patch]]).max())
+    print(index, "area on design plane, mm2", round(area, 2), "max deviation, mm", abs(error[shell.faces[patch]]).max())
 samples = []
 for y in np.linspace(-12,12,97):
     # The centre plane can coincide with vertices. A microscopic offset avoids ambiguity.

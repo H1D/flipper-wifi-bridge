@@ -13,10 +13,14 @@ for sub in ('print','step','view','check'): Path(sub).mkdir(exist_ok=True)
 # Front elevation tangents from the Flipper STEP. z is relative to the tray floor.
 from math import tan, radians
 SLOPE=tan(radians(35))
-LX=-8.234
-RX=64.425
 L=6.75
-SEAM=.20
+SEAM=.14
+# The seam turns inwards after a short flat on each printed edge.
+LAND=.12
+SCARF=.65
+RAMP_GAP=.26
+WINDOW_HEIGHT=8.40
+WINDOW_WIDTH=10.45
 LEFT=-12.4
 STOP=54.65
 R=68.30
@@ -99,7 +103,7 @@ def slot_section():
 # Face numbers in the supplied, unmodified STEP. These planar patches are
 # encoded as B-splines, so verify their supporting planes before extending.
 SHOULDERS=(794,956,538,1029,802,962,599,1033)
-def planes(fz):
+def reference_planes(fz):
     fs=list(fz.faces())
     for i in SHOULDERS:
         face=fs[i]
@@ -107,6 +111,40 @@ def planes(fz):
         d=n.dot(face.center())
         assert all(abs(n.dot(v.center())-d)<.002 for v in face.vertices()),i
         yield i,n,d
+
+def planes(fz):
+    # Join the original front and rear break lines by one plane per end.
+    # All four original planes at an end have the same slope in elevation.
+    refs={i:(n,d) for i,n,d in reference_planes(fz)}
+    def crossing(i,j):
+        a,b=refs[i]
+        c,d=refs[j]
+        det=a.X*c.Y-a.Y*c.X
+        return Vector((b*c.Y-d*a.Y)/det,(d*a.X-b*c.X)/det,0)
+    for name,sign,front,rear,f,r in [('left',-1,538,1029,794,956),('right',1,599,1033,802,962)]:
+        a,b=crossing(front,f),crossing(rear,r)
+        n=(b-a).cross(Vector(-sign*SLOPE,0,1)).normalized()*sign
+        yield front,*refs[front]
+        yield name,n,n.dot(a)
+        yield rear,*refs[rear]
+
+def joint(outer,back_plane,plug):
+    # Both sides of the scarf use the same roof, side and shoulder planes.
+    # Offset a 45 degree ramp from each exposed face, then stop it on a flat.
+    x=L-SEAM if plug else L
+    land=LAND+(RAMP_GAP-SEAM if plug else 0)
+    tip=x+SCARF-(RAMP_GAP-SEAM if plug else 0)
+    edge=B(x,tip,-14,14,-10,10)
+    diag=2**-.5
+    faces=[(Vector(0,0,1),H),back_plane]
+    for sign in (-1,1):
+        faces.extend([(Vector(0,sign,0),HW),(Vector(0,sign*diag,diag),(HW+H-3.15)*diag)])
+    for n,d in faces:
+        # x - x_start <= depth below the outside surface - land
+        m=n+Vector(1,0,0)
+        edge=split(edge,bisect_by=Plane(origin=m*((d+x-land)/m.dot(m)),z_dir=m),keep=Keep.BOTTOM)
+    tool=B(LEFT-1,x,-14,14,-10,10)+edge
+    return (outer & tool) if plug else (outer-tool)
 
 def envelope(fz):
     outer=profile(-14,70,[(-HW,-8),(HW,-8),(HW,4.80+EXTRA),(HW-3.15,H),(-HW+3.15,H),(-HW,4.80+EXTRA)])
@@ -119,8 +157,8 @@ def envelope(fz):
     # Keep only the outer shell. Discard disconnected volumes inside the display and buttons.
     return max((outer-(Pos(0,0,.27)*fz)).solids(),key=lambda s:s.volume)
 
-def cap(outer):
-    shell=outer & B(L,R+1,-14,14,-10,10)
+def cap(outer,back_plane):
+    shell=joint(outer,back_plane,False)
     shell-=profile(L-1,STOP,slot_section())
     shell-=B(L-1,4.25+SHIFT,OFFSET-4.92,OFFSET+4.92,6.40,7.02+EXTRA)
     shell-=B(L-1,30,9.95,10.92,2.08,LEDGE+EXTRA)
@@ -134,9 +172,9 @@ def cap(outer):
                                   (54.23,2.38),(53.15,1.30),(52.87,.74)])
     shell+=toe
     # Window with a two-sided rim, and a short bridge across its width when printed on end.
-    s0=Pos(12.2+SHIFT,-OFFSET,6.40+EXTRA)*RectangleRounded(6.40,10.45,.52)
-    s1=Pos(12.2+SHIFT,-OFFSET,6.86+EXTRA)*RectangleRounded(6.40,10.45,.52)
-    s2=Pos(12.2+SHIFT,-OFFSET,H+.05)*RectangleRounded(8.68,12.73,.98)
+    s0=Pos(12.2+SHIFT,-OFFSET,6.40+EXTRA)*RectangleRounded(WINDOW_HEIGHT,WINDOW_WIDTH,.52)
+    s1=Pos(12.2+SHIFT,-OFFSET,6.86+EXTRA)*RectangleRounded(WINDOW_HEIGHT,WINDOW_WIDTH,.52)
+    s2=Pos(12.2+SHIFT,-OFFSET,H+.05)*RectangleRounded(WINDOW_HEIGHT+2.28,WINDOW_WIDTH+2.28,.98)
     shell-=loft([s0,s1,s2],ruled=True)
     # A rear-edge land bears on the pin carrier beyond the GND wire.
     # The lower channel through the leading end lets it travel past the nose.
@@ -151,18 +189,18 @@ def cap(outer):
     shell-=pin_lead(SLOT,.89,.34)
     return shell
 
-def tray(outer):
+def tray(outer,back_plane):
     end=STOP-.18
     body=B(L-SEAM,end,-SIDE,SIDE,0,2.30)
     body+=B(L-SEAM,29.35,-SIDE,SIDE,2.15,PCB)
     # Rails have a continuous top land beyond the PCB, and flat undersides.
     body+=B(23.37+SHIFT,end,-SIDE,SIDE,2.1,TOP)
     # The board slides USB first into the left end of the drawer.
-    plug=outer & B(LEFT-1,L-SEAM,-14,14,-10,10)
+    plug=joint(outer,back_plane,True)
     plug-=B(3.92,8,OFFSET-10.43,OFFSET+10.43,PCB,3.72+EXTRA)
     plug-=B(1.95,8,OFFSET-4.80,OFFSET+4.80,3.2+EXTRA,7.02+EXTRA)
     # Ease the board and USB-C pocket entrances on the inside of the end cap.
-    lip=L-SEAM
+    lip=L+SCARF-RAMP_GAP
     for radius,z in [(10.43,3.72+EXTRA),(4.80,7.02+EXTRA)]:
         plug-=longitudinal(OFFSET-radius,OFFSET+radius,[(lip-.45,z),(lip,z+.27),(lip,z)])
     body+=plug
@@ -210,6 +248,48 @@ def tray(outer):
             body-=plan_cut(3.30,4.60,[(x,y),(x,y+side*.40),(x+direction*.70,y)])
         body-=longitudinal(-8.80,8.80,[(x,4.45),(x,4.10),(x+direction*.60,4.45)])
     return body
+
+# Small spring finger outside the rear left shoulder. The dimple sits in
+# the mouth of the screw recess. The screw and the bore are unmodified.
+RECESS_X=-7.20
+RECESS_Z=-6.65
+LIFT=.65
+ROOT_X=4.15
+ARM_THICKNESS=1.00
+TIP_Y=8.87
+def rear_finger(body):
+    # Cut a relief beneath the finger, rounding the transition at its root.
+    relief=B(-11,ROOT_X,-14,-10.32,-10,12)
+    root_edge=[e for e in relief.edges().filter_by(Axis.Z)
+               if e.center().X>ROOT_X-.01 and e.center().Y<10.38]
+    relief=fillet(root_edge,.60)
+    body-=relief
+    x,z=RECESS_X,RECESS_Z+LIFT
+    # A capsule aligned with the direction of the spring.
+    inner=HW-ARM_THICKNESS
+    a=Vector(x,inner,z)
+    b=Vector(5.24,inner,.35)
+    axis=(b-a).normalized()
+    across=Vector(-axis.Z,0,axis.X)
+    # A small flare at the base distributes bending into the end wall.
+    pts=[]
+    for p,r in [(a,1.28),(b,1.46)]:
+        pts.extend([(p.X+s*across.X*r,p.Z+s*across.Z*r) for s in (-1,1)])
+    finger=longitudinal(-HW,-inner,[pts[0],pts[2],pts[3],pts[1]])
+    for p,r in [(a,1.28),(b,1.46)]:
+        finger+=along_v(p.X,p.Z,-HW,-inner,r)
+    finger+=along_v(x,z-.48,-HW,-inner,1.83)
+    # Stay on the tray side of the parting line.
+    finger-=B(6.32,9,-14,-10,-6,5)
+    head=along_v(x,z,-inner-.18,-9.82,1.03)
+    ramp=Pos(x,TIP_Y,z)*Rot(-90,0,0)*Cone(.28,1.03,9.82-TIP_Y,
+        align=(Align.CENTER,Align.CENTER,Align.MIN))
+    finger=fillet(finger.edges().group_by(Axis.Y)[-1],.16)
+    ramp=fillet(ramp.edges().group_by(Axis.Y)[0],.16)
+    # Extend the root gradually on its inner face.
+    gusset=plan_cut(-3,2,[(ROOT_X-.78,inner+.02),(ROOT_X+.06,inner+.02),(ROOT_X+.06,inner-.32)])
+    finger+=gusset & longitudinal(-HW,-10.65,[pts[0],pts[2],pts[3],pts[1]])
+    return body+finger+head+ramp
 
 def wires():
     # Single-layer wire centres in physical routing coordinates (X, v, Z).
@@ -259,7 +339,12 @@ def main():
     fz=world_to_local(import_step("src/flipper.stp"))
     export_stl(fz,"view/host.stl",tolerance=.013,angular_tolerance=.1)
     outside=envelope(fz)
-    c,t=cap(outside),tray(outside)
+    faces={i:(n,d) for i,n,d in planes(fz)}
+    c,plain=cap(outside,faces[1029]),tray(outside,faces[1029])
+    export_stl(plain,"view/plain.stl",tolerance=.012,angular_tolerance=.08)
+    export_step(plain,'step/tray-plain.step')
+    save_print(Rot(90,0,0)*plain,'tray-plain')
+    t=rear_finger(plain)
     esp,hdr=board(),header()
     pin=along_v(PIN_X,PIN_Z,-PIN_LENGTH/2,PIN_LENGTH/2,PIN_DIAMETER/2)
     parts={'sleeve':c,'tray':t,'key':pin,'esp':esp,'header':hdr,**wires()}
@@ -274,7 +359,11 @@ def main():
         if 'header' in (a,b) and (a in ['green','blue','black','red'] or b in ['green','blue','black','red']): continue
         inter=parts[a]&parts[b]
         assert inter.volume<1e-6, (a,b,inter.volume,inter.bounding_box())
-    for n,obj in [('sleeve',c),('tray',t),('pins',hdr)]:
+    assert (t & fz).volume<1e-6
+    # The geometry around the recess is also used to check the release path.
+    local=fz & B(-10.5,6.6,-14,-6,-10,3)
+    export_stl(local,'view/recess.stl',tolerance=.005,angular_tolerance=.05)
+    for n,obj in [('sleeve',c),('plain',plain),('pins',hdr)]:
         vol=(fz&obj).volume
         print(n,'vs device',vol)
         assert vol<1e-6
@@ -283,7 +372,11 @@ def main():
             assert hit<1.e-6, (n,dz,hit)
     for n,o in [('sleeve',c),('tray',t)]:
         export_step(o,f'step/{n}.step')
-    save_print(Rot(3,0,0)*Rot(0,125,0)*c,'sleeve')
+    # Put the entire flat right end on the build plate.
+    from math import degrees, asin
+    tilt=degrees(asin(-faces['right'][0].Y))
+    print("Print tilt",tilt)
+    save_print(Rot(tilt,0,0)*Rot(0,125,0)*c,'sleeve')
     save_print(Rot(90,0,0)*t,'tray')
     export_step(Compound(children=[c,t,pin]), 'step/enclosure.step')
     export_step(Compound(children=list(parts.values())), 'step/module.step')
