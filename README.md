@@ -4,7 +4,7 @@ A four-wire ESP32-C3 module for Flipper Zero. The OLED shows the connection stat
 
 ![Gold Wi-Fi module mounted on a Flipper Zero with the OLED visible](enclosure/view/hero.png)
 
-[Illustrated BOM](#bill-of-materials) · [Wiring](#wiring-and-cut-list) · [Print and assemble](enclosure/README.md) · [ESP32-C3 firmware](https://github.com/H1D/flipper-wifi-bridge/releases/latest) · [Flipper client library](flipper_lib/)
+[Illustrated BOM](#bill-of-materials) · [Wiring](#wiring-and-cut-list) · [Print orientation and 3MF](enclosure/step/) · [Assembly](enclosure/README.md#assembly) · [ESP32-C3 firmware](https://github.com/H1D/flipper-wifi-bridge/releases/latest) · [Flipper client library](flipper_lib/)
 
 ## Bill of materials
 
@@ -19,7 +19,7 @@ For one bridge on a bare Flipper Zero. [Printable BOM and wiring diagram · A4 P
 | <img src="enclosure/view/bom/tray.png" width="172" alt="Sliding tray with six pin holes and a transverse bore"> | 1 | **[Tray](enclosure/print/tray.stl)** · The [rear tab](enclosure/view/finger.png) engages the existing screw recess. Choose the [plain tray](enclosure/print/tray-plain.stl) for a pull-off fit. Print one tray only. |
 | <img src="enclosure/view/bom/key.png" width="172" alt="Straight piece of filament"> | 1 | **Locking pin** · Cut **23.6 mm** of straight **Ø1.75 mm** filament. [Insert it from the back](enclosure/view/insert.png) once the tray is fully seated. |
 
-The enclosure has [three parts](enclosure/view/parts.png). The [P2S project](enclosure/print/Flipper-WiFi-Bridge-P2S.3mf) prints the sleeve and tray together in one colour using **11.98 g of matte white PLA** including supports and brim. If you already have the sleeve with the 45° scarf joint, use the [tray-only project](enclosure/print/Flipper-Tray-P2S.3mf). Cut the pin directly from the spool. Have solder, a soldering iron, cutters and a USB-C data cable on hand.
+The enclosure has [three parts](enclosure/view/parts.png). For matching layer lines across the joint, use the [aligned 3MF](enclosure/step/). The [original P2S project](enclosure/print/Flipper-WiFi-Bridge-P2S.3mf) prints the sleeve and tray together in one colour using **11.98 g of matte white PLA** including supports and brim. If you already have the sleeve with the 45° scarf joint, use the [tray-only project](enclosure/print/Flipper-Tray-P2S.3mf). Cut the pin directly from the spool. Have solder, a soldering iron, cutters and a USB-C data cable on hand.
 
 ## Wiring and cut list
 

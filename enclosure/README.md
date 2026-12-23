@@ -52,6 +52,8 @@ The model assumes a 25 × 20.5 mm ESP32-C3 OLED 0.42″ board and four 26 AWG wi
 
 ## Print and clean up
 
+For matching layer lines across the joint, use the [illustrated STEP guide and aligned 3MF files](step/). Both parts rest on their rear bevels. The original projects and STL files below use a different layout.
+
 If you have the matching sleeve with a 45° scarf joint, you can reuse it. The [tray-only project](print/Flipper-Tray-P2S.3mf) and [sliced tray](print/Flipper-Tray-P2S.gcode.3mf) use the same print settings as the full set. Allow 34 min and 5.75 g of filament for the tray alone.
 
 - [Editable Bambu Studio project](print/Flipper-WiFi-Bridge-P2S.3mf) and [sliced plate](print/Flipper-WiFi-Bridge-P2S.gcode.3mf) for a Bambu Lab P2S, 0.4 mm High Flow nozzle, Textured PEI and white Bambu PLA Matte. Match the AMS slot before printing.
